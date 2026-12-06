@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Cable-Sheave Stroboscope: Gravity Shift Adventure</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Full-viewport 2D Canvas for Animated Mountain Backdrop & Active Gameplay -->
+    <canvas id="gameCanvas" aria-label="Cable-Sheave Stroboscope Game Canvas"></canvas>
+
+    <!-- GAMEPLAY HUD -->
+    <header id="hud" class="hud hidden" aria-live="polite">
+      <div class="hud-top">
+        <div class="hud-card hud-brand">
+          <div class="hud-kicker">CABLE-SHEAVE STROBOSCOPE</div>
+          <div class="hud-level-row">
+            <span id="hudLevelNum" class="badge-level">LVL 1</span>
+            <span id="hudLevelName" class="level-name">Calm Mountain Station</span>
+          </div>
+        </div>
+
+        <div class="hud-card hud-progress-card">
+          <div class="hud-progress-head">
+            <span id="hudProgressLabel">TRAMWAY ROUTE</span>
+            <span id="hudProgressPct">0%</span>
+          </div>
+          <div class="progress-track">
+            <div id="hudProgressFill" class="progress-fill"></div>
+          </div>
+          <div id="hudGearPips" class="gear-pips"></div>
+        </div>
+
+        <div class="hud-stats">
+          <div class="hud-card stat-chip">
+            <span class="chip-lbl">LIVES</span>
+            <span id="hudLives" class="chip-val lives-val">♥♥♥</span>
+          </div>
+          <div class="hud-card stat-chip">
+            <span class="chip-lbl">SCORE</span>
+            <span id="hudScore" class="chip-val">0</span>
+          </div>
+          <div class="hud-card stat-chip" id="hudMistakesChip">
+            <span class="chip-lbl">GEARS</span>
+            <span id="hudGearStatus" class="chip-val">0 / 1</span>
+          </div>
+          <div class="hud-actions-top">
+            <button id="btnSoundHud" class="icon-btn" title="Mute / Unmute Sound" aria-label="Toggle Sound">🔊</button>
+            <button id="btnRestartHud" class="icon-btn" title="Restart Level (R)" aria-label="Restart Level">↻</button>
+            <button id="btnPauseHud" class="icon-btn" title="Pause Game (ESC)" aria-label="Pause Game">⏸</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- In-game Alert / Tutorial Toast -->
+      <div id="gameBanner" class="game-banner hidden">
+        <span id="gameBannerText"></span>
+      </div>
+
+      <!-- Bottom Telemetry & Action Bar -->
+      <div class="hud-bottom">
+        <div class="hud-telemetry-left">
+          <div class="hud-card meter-card">
+            <div class="meter-head">
+              <span>⚡ STROBE ENERGY</span>
+              <span id="hudEnergyPct">100%</span>
+            </div>
+            <div class="energy-track">
+              <div id="hudEnergyFill" class="energy-fill"></div>
+            </div>
+          </div>
+
+          <div class="hud-card indicator-card" id="gravityCard">
+            <div class="ind-icon-wrap" id="gravityArrowWrap">
+              <span id="hudGravityArrow" class="gravity-arrow">↓</span>
+            </div>
+            <div class="ind-meta">
+              <span class="chip-lbl">GRAVITY</span>
+              <span id="hudGravityLabel" class="ind-val">DOWN</span>
+              <span id="hudGravityCount" class="ind-sub">FIXED</span>
+            </div>
+          </div>
+
+          <div class="hud-card indicator-card" id="windCard">
+            <div class="ind-icon-wrap wind-wrap">
+              <span id="hudWindArrow" class="wind-arrow">→</span>
+            </div>
+            <div class="ind-meta">
+              <span class="chip-lbl">CROSSWIND</span>
+              <span id="hudWindLabel" class="ind-val">CALM</span>
+              <span id="hudWindSpeed" class="ind-sub">0 kt</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- On-Screen Control Guide + Interactive Flash/Target Buttons -->
+        <div class="hud-controls-right">
+          <div class="hud-card control-guide-mini" aria-label="On-screen Control Guide">
+            <span><kbd>←↑↓→</kbd> Move</span>
+            <span><kbd>SPACE</kbd> Flash</span>
+            <span><kbd>R</kbd> Restart</span>
+            <span><kbd>ESC</kbd> Pause</span>
+          </div>
+          <button id="btnCycleTarget" class="btn-hud btn-target hidden" title="Switch Target Gear (Q / Tab)">
+            🎯 Target [Q]
+          </button>
+          <button id="btnFlashHud" class="btn-hud btn-flash" title="Activate Stroboscope Flash (SPACE)">
+            ⚡ FLASH [SPACE]
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- TOUCH / MOBILE CONTROLS -->
+    <div id="touchControls" class="touch-controls hidden">
+      <div class="dpad">
+        <button class="dpad-btn up" data-dir="up" aria-label="Move Up">▲</button>
+        <div class="dpad-mid">
+          <button class="dpad-btn left" data-dir="left" aria-label="Move Left">◀</button>
+          <button class="dpad-btn right" data-dir="right" aria-label="Move Right">▶</button>
+        </div>
+        <button class="dpad-btn down" data-dir="down" aria-label="Move Down">▼</button>
+      </div>
+      <div class="touch-right">
+        <button id="touchTargetBtn" class="touch-action-btn secondary hidden">TARGET</button>
+        <button id="touchFlashBtn" class="touch-action-btn primary">⚡ FLASH</button>
+      </div>
+    </div>
+
+    <!-- 1. MAIN MENU SCREEN -->
+    <section id="screenMainMenu" class="screen-overlay active">
+      <div class="panel menu-panel">
+        <div class="logo-emblem">
+          <div class="sheave-icon">⚙</div>
+          <div class="strobe-flare"></div>
+        </div>
+        <p class="eyebrow">2D FLASH-DRIVEN MOUNTAIN TRAMWAY</p>
+        <h1 class="game-title">CABLE-SHEAVE STROBOSCOPE<br /><span>Gravity Shift Adventure</span></h1>
+        <p class="subtitle">
+          Flash shutter discs at high-speed cable-sheave gears, freeze safe boarding gaps, ride swaying alpine tramways, and master 90° gravity shifts across 10 mountain stations.
+        </p>
+
+        <div class="stats-summary">
+          <div class="sum-box">
+            <span class="sum-val" id="menuHighScore">0</span>
+            <span class="sum-lbl">High Score</span>
+          </div>
+          <div class="sum-box">
+            <span class="sum-val" id="menuUnlocked">1 / 10</span>
+            <span class="sum-lbl">Levels Unlocked</span>
+          </div>
+          <div class="sum-box">
+            <span class="sum-val" id="menuChampion">LOCKED</span>
+            <span class="sum-lbl">Summit Champion</span>
+          </div>
+        </div>
+
+        <div class="btn-stack">
+          <button id="btnPlay" class="btn btn-primary btn-lg">▶ Play Adventure (ENTER)</button>
+          <button id="btnLevelSelect" class="btn btn-secondary">🏔 Level Select (1–10)</button>
+          <button id="btnInstructions" class="btn btn-secondary">📘 Instructions &amp; Controls</button>
+          <button id="btnMenuSound" class="btn btn-ghost">🔊 Sound: ON</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. LEVEL SELECTION SCREEN -->
+    <section id="screenLevelSelect" class="screen-overlay">
+      <div class="panel wide-panel">
+        <div class="panel-header">
+          <div>
+            <p class="eyebrow">ALPINE TRAMWAY SECTORS</p>
+            <h2>Select Mountain Station</h2>
+          </div>
+          <div class="header-right">
+            <span id="lsProgressBadge" class="meta-pill">0 / 10 Cleared</span>
+            <button id="btnBackFromLevels" class="btn btn-ghost">← Main Menu</button>
+          </div>
+        </div>
+        <div id="levelGrid" class="level-grid"></div>
+      </div>
+    </section>
+
+    <!-- 3. INSTRUCTIONS & CONTROLS SCREEN -->
+    <section id="screenInstructions" class="screen-overlay">
+      <div class="panel wide-panel">
+        <div class="panel-header">
+          <div>
+            <p class="eyebrow">OPERATOR FIELD MANUAL</p>
+            <h2>Instructions &amp; Controls</h2>
+          </div>
+          <button id="btnBackFromInstructions" class="btn btn-ghost">← Back</button>
+        </div>
+
+        <div class="manual-grid">
+          <div class="manual-card">
+            <h3>⚡ 1. Stroboscope Flash Timing</h3>
+            <p>Move within strobe range of a spinning cable-sheave gear. Watch its <strong>Green Safe Gap</strong> sweep toward the top <strong>Alignment Pointer</strong>, then press <kbd>SPACE</kbd> (or click <strong>FLASH</strong>) to freeze it safely! Freezing near dead-center awards a <strong>+200 Perfect Timing Bonus</strong>.</p>
+          </div>
+          <div class="manual-card">
+            <h3>🌀 2. Gravity Shift Physics</h3>
+            <p>In Gravity Shift levels (Levels 4, 8 &amp; 10), gravity rotates <strong>90° clockwise after every 5th player action</strong> (Down → Left → Up → Right). Watch the HUD Gravity Compass to land on walls and ceilings safely!</p>
+          </div>
+          <div class="manual-card">
+            <h3>💨 3. Crosswinds &amp; Twin Sync</h3>
+            <p>Strong crosswinds sway cables and moving gondola platforms—wait for stable positions! In Twin Gear levels, freeze both linked gears before the sync ring expires. Once all gears lock, fly into the glowing <strong>Destination Station</strong>!</p>
+          </div>
+          <div class="manual-card">
+            <h3>🎮 4. Complete Controls</h3>
+            <ul class="controls-list">
+              <li><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> — Move &amp; thrust (WASD also supported)</li>
+              <li><kbd>SPACE</kbd> / <strong>Flash Button</strong> — Fire stroboscope flash</li>
+              <li><kbd>Q</kbd> / <kbd>Tab</kbd> / <strong>Click Gear</strong> — Switch target gear</li>
+              <li><kbd>ENTER</kbd> — Start or continue</li>
+              <li><kbd>ESC</kbd> — Pause / Resume &nbsp;|&nbsp; <kbd>R</kbd> — Restart level</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="panel-footer">
+          <button id="btnInstructionsPlay" class="btn btn-primary">▶ Start Playing</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. PAUSE MENU -->
+    <section id="screenPause" class="screen-overlay">
+      <div class="panel modal-panel">
+        <p class="eyebrow">TRAMWAY STANDBY</p>
+        <h2>Game Paused</h2>
+        <p id="pauseLevelSub" class="modal-sub">Level 1 — Calm Mountain Station</p>
+        <div class="btn-stack">
+          <button id="btnResume" class="btn btn-primary">▶ Resume (ESC)</button>
+          <button id="btnPauseRestart" class="btn btn-secondary">↻ Restart Level (R)</button>
+          <button id="btnPauseSound" class="btn btn-ghost">🔊 Sound: ON</button>
+          <button id="btnPauseLevels" class="btn btn-ghost">🏔 Level Select</button>
+          <button id="btnPauseMenu" class="btn btn-ghost">🏠 Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. LEVEL COMPLETED SCREEN -->
+    <section id="screenLevelComplete" class="screen-overlay">
+      <div class="panel modal-panel success-panel">
+        <p class="eyebrow">STATION REACHED</p>
+        <h2 id="lcTitle">Level 1 Complete!</h2>
+        <div id="lcStars" class="stars-row">★★★</div>
+        <div class="score-breakdown">
+          <div class="bd-row"><span>Gear Freeze &amp; Perfect Points</span><strong id="lcFreezePts">+0</strong></div>
+          <div class="bd-row"><span>Level Completion Bonus</span><strong id="lcLevelBonus">+500</strong></div>
+          <div class="bd-row"><span>No-Collision Bonus</span><strong id="lcCleanBonus">+300</strong></div>
+          <div class="bd-row total"><span>Total Level Score</span><strong id="lcTotalScore">0</strong></div>
+          <div class="bd-row"><span>Best Score</span><strong id="lcBestScore">0</strong></div>
+        </div>
+        <div class="btn-stack">
+          <button id="btnNextLevel" class="btn btn-primary">Next Level → (ENTER)</button>
+          <button id="btnReplayLevel" class="btn btn-secondary">↻ Replay Level</button>
+          <button id="btnLcLevels" class="btn btn-ghost">🏔 Level Select</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. GAME OVER SCREEN -->
+    <section id="screenGameOver" class="screen-overlay">
+      <div class="panel modal-panel danger-panel">
+        <p class="eyebrow danger-text">TRAMWAY HAZARD</p>
+        <h2>Mission Failed</h2>
+        <p id="goReason" class="modal-sub">You ran out of lives in the mountain pass.</p>
+        <div class="score-breakdown">
+          <div class="bd-row"><span>Level</span><strong id="goLevel">1</strong></div>
+          <div class="bd-row"><span>Score Earned</span><strong id="goScore">0</strong></div>
+          <div class="bd-row"><span>Gears Frozen</span><strong id="goGears">0 / 1</strong></div>
+        </div>
+        <div class="btn-stack">
+          <button id="btnRetryLevel" class="btn btn-primary">↻ Restart Level (R / ENTER)</button>
+          <button id="btnGoLevels" class="btn btn-secondary">🏔 Level Select</button>
+          <button id="btnGoMenu" class="btn btn-ghost">🏠 Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. FINAL VICTORY SCREEN -->
+    <section id="screenVictory" class="screen-overlay">
+      <div class="panel modal-panel victory-panel">
+        <div class="trophy-badge">🏆</div>
+        <p class="eyebrow gold-text">ALL 10 MOUNTAIN STATIONS CONQUERED</p>
+        <h2>Summit Stroboscope Champion!</h2>
+        <p class="modal-sub">
+          Incredible timing! You mastered crosswind cable sway, twin synchronized gears, and 90° gravity shifts to guide the alpine tramway safely to the summit!
+        </p>
+        <div class="champion-pill">🎖 ACHIEVEMENT UNLOCKED: SUMMIT STROBOSCOPE CHAMPION</div>
+        <div class="score-breakdown">
+          <div class="bd-row"><span>Final Level Score</span><strong id="vicLastScore">0</strong></div>
+          <div class="bd-row total"><span>Campaign High Score</span><strong id="vicTotalScore">0</strong></div>
+          <div class="bd-row"><span>Stars Earned</span><strong id="vicStars">0 / 30 ★</strong></div>
+        </div>
+        <div class="btn-stack">
+          <button id="btnVictoryLevels" class="btn btn-primary">🏔 Replay Any Level</button>
+          <button id="btnVictoryMenu" class="btn btn-secondary">🏠 Main Menu</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Scripts (works directly via file:// or any static server) -->
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/particles.js"></script>
+  <script defer src="js/levels.js"></script>
+  <script defer src="js/renderer.js"></script>
+  <script defer src="js/game.js"></script>
+  <script defer src="js/ui.js"></script>
+  <script defer src="js/main.js"></script>
+</body>
+</html>
